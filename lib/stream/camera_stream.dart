@@ -1,6 +1,7 @@
 import 'package:camera/camera.dart';
-import 'package:emocamera/benchmarks/model_benchmark.dart';
 import 'package:flutter/material.dart';
+
+import '../services/ml_service.dart';
 
 class CameraStreamTest extends StatefulWidget {
   @override
@@ -9,116 +10,105 @@ class CameraStreamTest extends StatefulWidget {
 
 class _CameraStreamTestState extends State<CameraStreamTest> {
   CameraController? controller;
-  List<CameraDescription>? cameras;
-  int frameCount = 0;
+  final MLService _mlService = MLService();
+  bool _isProcessing = false;
+  List<double> _currentPredictions = [];
   double fps = 0;
   DateTime? lastFrameTime;
-  String frameResolution = "";
+
+  final List<String> emotionLabels = [
+    'neutral',
+    'happy',
+    'surprised',
+    'sad',
+    'anger',
+    'disgust',
+    'fear',
+    'contempt',
+  ];
 
   @override
   void initState() {
     super.initState();
-    setupCamera();
+    _mlService.initialize().then((_) => setupCamera());
   }
 
   Future<void> setupCamera() async {
-    cameras = await availableCameras();
-    // Use the front camera for FER (Facial Emotion Recognition)
-    final frontCamera = cameras!.firstWhere(
-      (camera) => camera.lensDirection == CameraLensDirection.front,
+    final cameras = await availableCameras();
+    final front = cameras.firstWhere(
+      (c) => c.lensDirection == CameraLensDirection.front,
     );
 
     controller = CameraController(
-      frontCamera,
-      ResolutionPreset.medium, // Start medium to balance load
-      enableAudio: false,
-      imageFormatGroup: ImageFormatGroup.yuv420, // Standard for Android/iOS
+      front,
+      ResolutionPreset.medium,
+      imageFormatGroup: ImageFormatGroup.nv21,
     );
-
     await controller!.initialize();
 
-    // Start the stream
-    controller!.startImageStream((CameraImage image) {
-      _calculateFPS(image);
-    });
+    controller!.startImageStream((image) async {
+      if (mounted) _calculateFPS();
+      if (_isProcessing) return;
+      _isProcessing = true;
 
-    if (mounted) setState(() {});
-  }
+      final result = await _mlService.predict(image, image.width, image.height);
 
-  void _calculateFPS(CameraImage image) {
-    frameCount++;
-    final now = DateTime.now();
-
-    if (lastFrameTime != null) {
-      final difference = now.difference(lastFrameTime!).inMilliseconds;
-      if (difference > 0) {
+      if (mounted) {
         setState(() {
-          fps = 1000 / difference;
-          frameResolution = "${image.width}x${image.height}";
+          _currentPredictions = result;
+          _isProcessing = false;
         });
       }
-    }
-    lastFrameTime = now;
-
-    // Console log every 30 frames to avoid flooding
-    if (frameCount % 30 == 0) {
-      print(
-        "Frame: $frameCount | FPS: ${fps.toStringAsFixed(1)} | Res: $frameResolution",
-      );
-    }
+    });
   }
 
-  @override
-  void dispose() {
-    controller?.dispose();
-    super.dispose();
+  void _calculateFPS() {
+    final now = DateTime.now();
+    if (lastFrameTime != null) {
+      setState(() {
+        fps = 1000 / now.difference(lastFrameTime!).inMilliseconds;
+      });
+    }
+    lastFrameTime = now;
+  }
+
+  String getTopEmotion() {
+    if (_currentPredictions.isEmpty) return "Searching for Face...";
+    int maxIdx = 0;
+    for (int i = 1; i < _currentPredictions.length; i++) {
+      if (_currentPredictions[i] > _currentPredictions[maxIdx]) maxIdx = i;
+    }
+    return "${emotionLabels[maxIdx]} (${(_currentPredictions[maxIdx] * 100).toStringAsFixed(0)}%)";
   }
 
   @override
   Widget build(BuildContext context) {
-    if (controller == null || !controller!.value.isInitialized) {
+    if (controller == null || !controller!.value.isInitialized)
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-
     return Scaffold(
-      appBar: AppBar(title: const Text("Experiment 1: Raw Stream")),
       body: Stack(
         children: [
           CameraPreview(controller!),
           Positioned(
-            top: 20,
+            top: 50,
             left: 20,
             child: Container(
-              padding: const EdgeInsets.all(8),
               color: Colors.black54,
+              padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     "FPS: ${fps.toStringAsFixed(1)}",
-                    style: const TextStyle(color: Colors.white, fontSize: 18),
-                  ),
-                  Text(
-                    "Res: $frameResolution",
                     style: const TextStyle(color: Colors.white),
                   ),
-
-                  ElevatedButton(
-                    onPressed: () async {
-                      MLBenchmark benchmark = MLBenchmark();
-
-                      // 1. Load (Ensure the filename matches your pubspec exactly)
-                      await benchmark.loadModel(
-                        'assets/models/emo_model.tflite',
-                      );
-
-                      // 2. Execute
-                      await benchmark.runBenchmark();
-
-                      // 3. Cleanup
-                      benchmark.dispose();
-                    },
-                    child: const Text("Run ML Test"),
+                  Text(
+                    "Emotion: ${getTopEmotion()}",
+                    style: const TextStyle(
+                      color: Colors.cyanAccent,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
@@ -127,5 +117,12 @@ class _CameraStreamTestState extends State<CameraStreamTest> {
         ],
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    controller?.dispose();
+    _mlService.dispose();
+    super.dispose();
   }
 }
