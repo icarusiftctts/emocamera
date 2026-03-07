@@ -2,6 +2,7 @@ import 'package:camera/camera.dart';
 import 'package:emocamera/ui/face_overlay.dart';
 import 'package:flutter/material.dart';
 
+import '../services/emotional_score.dart';
 import '../services/ml_service.dart';
 
 class CameraStreamTest extends StatefulWidget {
@@ -80,13 +81,18 @@ class _CameraStreamTestState extends State<CameraStreamTest> {
     lastFrameTime = now;
   }
 
-  String getTopEmotion() {
-    if (_currentPredictions.isEmpty) return "Searching for Face...";
-    int maxIdx = 0;
-    for (int i = 1; i < _currentPredictions.length; i++) {
-      if (_currentPredictions[i] > _currentPredictions[maxIdx]) maxIdx = i;
+  List<EmotionScore> getTop3Emotions() {
+    if (_currentPredictions.isEmpty) return [];
+
+    List<EmotionScore> scores = [];
+
+    for (int i = 0; i < _currentPredictions.length; i++) {
+      scores.add(EmotionScore(emotionLabels[i], _currentPredictions[i]));
     }
-    return "${emotionLabels[maxIdx]} (${(_currentPredictions[maxIdx] * 100).toStringAsFixed(0)}%)";
+
+    scores.sort((a, b) => b.score.compareTo(a.score));
+
+    return scores.take(3).toList();
   }
 
   @override
@@ -123,14 +129,7 @@ class _CameraStreamTestState extends State<CameraStreamTest> {
                     "FPS: ${fps.toStringAsFixed(1)}",
                     style: const TextStyle(color: Colors.white),
                   ),
-                  Text(
-                    "Emotion: ${getTopEmotion()}",
-                    style: const TextStyle(
-                      color: Colors.cyanAccent,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  buildEmotionPanel(),
                 ],
               ),
             ),
@@ -145,5 +144,34 @@ class _CameraStreamTestState extends State<CameraStreamTest> {
     controller?.dispose();
     _mlService.dispose();
     super.dispose();
+  }
+
+  Widget buildEmotionPanel() {
+    final top3 = getTop3Emotions();
+
+    if (top3.isEmpty) {
+      return const Text(
+        "Searching for Face...",
+        style: TextStyle(
+          color: Colors.cyanAccent,
+          fontSize: 22,
+          fontWeight: FontWeight.bold,
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: top3.map((e) {
+        return Text(
+          "${e.label} ${(e.score * 100).toStringAsFixed(0)}%",
+          style: const TextStyle(
+            color: Colors.cyanAccent,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        );
+      }).toList(),
+    );
   }
 }

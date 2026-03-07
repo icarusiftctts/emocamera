@@ -1,4 +1,4 @@
-import 'package:emocamera/stream/camera_stream.dart';
+import 'package:emocamera/screens/camera_stream.dart';
 import 'package:flutter/material.dart';
 
 void main() {
