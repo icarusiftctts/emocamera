@@ -12,6 +12,10 @@ The UI shows a live bounding box, the top 3 predicted emotions with confidence s
 
 ---
 
+## Design Link: [Figma](https://www.figma.com/design/4nHKIdhtN5niMxMuNKQ2tn/Untitled?node-id=0-1&t=n8uFBkJdynQfv6AT-1)
+
+---
+
 ## Key Features
 
 - **Emotion classification** — shows top 3 predictions (e.g. *neutral 88%, sad 6%, happy 4%*)
