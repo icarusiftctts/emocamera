@@ -14,8 +14,10 @@ class MLService {
   int _frameCounter = 0;
   static const int _faceDetectionInterval = 5;
   static const double _lightingThreshold = 80.0;
+  String _lightingMode = "Normal";
 
   Rect? get cachedFace => _cachedFace;
+  String get lightingMode => _lightingMode;
 
   IsolateInterpreter? _isolateInterpreter;
   final FaceDetector _faceDetector = FaceDetector(
@@ -66,6 +68,9 @@ class MLService {
 
       if (brightness <= _lightingThreshold) {
         faceCrop = LightingEqualizer.histogram(faceCrop);
+        _lightingMode = "Histogram Equalized";
+      } else {
+        _lightingMode = "Normal";
       }
 
       var input = ImageUtils.processFaceCrop(

@@ -1,7 +1,9 @@
 import 'package:camera/camera.dart';
-import 'package:emocamera/ui/face_overlay.dart';
+import 'package:emocamera/ui/colors.dart';
+import 'package:emocamera/ui/fonts.dart';
 import 'package:flutter/material.dart';
 
+import '../overlays/face_overlay.dart';
 import '../services/emotional_score.dart';
 import '../services/ml_service.dart';
 
@@ -10,7 +12,8 @@ class CameraStreamTest extends StatefulWidget {
   _CameraStreamTestState createState() => _CameraStreamTestState();
 }
 
-class _CameraStreamTestState extends State<CameraStreamTest> {
+class _CameraStreamTestState extends State<CameraStreamTest>
+    with SingleTickerProviderStateMixin {
   CameraController? controller;
   final MLService _mlService = MLService();
   bool _isProcessing = false;
@@ -19,6 +22,10 @@ class _CameraStreamTestState extends State<CameraStreamTest> {
   DateTime? lastFrameTime;
   Rect? detectedFace;
   Size cameraImageSize = Size(0, 0);
+  String lightingMode = "Normal";
+
+  late AnimationController _flickerController;
+  late Animation<double> _flickerAnim;
 
   final List<String> emotionLabels = [
     'neutral',
@@ -34,6 +41,13 @@ class _CameraStreamTestState extends State<CameraStreamTest> {
   @override
   void initState() {
     super.initState();
+    _flickerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    )..repeat(reverse: true);
+    _flickerAnim = Tween<double>(begin: 0.82, end: 1.0).animate(
+      CurvedAnimation(parent: _flickerController, curve: Curves.easeInOut),
+    );
     _mlService.initialize().then((_) => setupCamera());
   }
 
@@ -66,6 +80,7 @@ class _CameraStreamTestState extends State<CameraStreamTest> {
             image.width.toDouble(),
             image.height.toDouble(),
           );
+          lightingMode = _mlService.lightingMode;
         });
       }
     });
@@ -102,39 +117,20 @@ class _CameraStreamTestState extends State<CameraStreamTest> {
     }
 
     return Scaffold(
-      body: Stack(
-        children: [
-          CameraPreview(controller!),
-          Positioned.fill(
-            // ← fills the Stack exactly
-            child: CustomPaint(
-              painter: FaceOverlayPainter(
-                face: detectedFace,
-                imageSize: cameraImageSize,
-                rotationDegrees: 90,
-                isFrontCamera: true,
-              ),
-            ),
+      backgroundColor: ColoursData.darkBrown,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: [
+              _buildHeader(),
+              const SizedBox(height: 10),
+              Expanded(child: _buildCameraCard()),
+              const SizedBox(height: 10),
+              _buildEmotionPanel(),
+            ],
           ),
-          Positioned(
-            top: 50,
-            left: 20,
-            child: Container(
-              color: Colors.black54,
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "FPS: ${fps.toStringAsFixed(1)}",
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                  buildEmotionPanel(),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -143,35 +139,145 @@ class _CameraStreamTestState extends State<CameraStreamTest> {
   void dispose() {
     controller?.dispose();
     _mlService.dispose();
+    _flickerController.dispose();
     super.dispose();
   }
 
-  Widget buildEmotionPanel() {
+  Widget _buildHeader() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: ColoursData.cream,
+        border: Border.all(color: ColoursData.warmGold, width: 3),
+        borderRadius: BorderRadius.circular(6),
+        boxShadow: [
+          BoxShadow(
+            color: ColoursData.warmGold.withOpacity(0.35),
+            blurRadius: 10,
+          ),
+        ],
+      ),
+      child: FadeTransition(
+        opacity: _flickerAnim,
+        child: Text(
+          'E M O C A M',
+          textAlign: TextAlign.center,
+          style: AppFonts.photobooth,
+        ),
+      ),
+    );
+  }
+
+  // ── CAMERA CARD ───────────────────────────────────────────────────────────
+
+  Widget _buildCameraCard() {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: ColoursData.warmGold, width: 3),
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 16),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(5),
+        child: AspectRatio(
+          aspectRatio: controller!.value.aspectRatio,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CameraPreview(controller!),
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: FaceOverlayPainter(
+                    face: detectedFace,
+                    imageSize: cameraImageSize,
+                    rotationDegrees: 90,
+                    isFrontCamera: true,
+                  ),
+                ),
+              ),
+              IgnorePointer(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment.center,
+                      radius: 1.1,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withOpacity(0.45),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── EMOTION PANEL ─────────────────────────────────────────────────────────
+
+  Widget _buildEmotionPanel() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: ColoursData.richBrown,
+        border: Border.all(color: ColoursData.warmGold, width: 2),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [_buildEmotionReadout(), _buildMetaBadges()],
+      ),
+    );
+  }
+
+  Widget _buildEmotionReadout() {
     final top3 = getTop3Emotions();
 
     if (top3.isEmpty) {
-      return const Text(
-        "Searching for Face...",
-        style: TextStyle(
-          color: Colors.cyanAccent,
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-        ),
-      );
+      return Text('Scanning for face...', style: AppFonts.scanning);
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: top3.map((e) {
+      children: top3.asMap().entries.map((entry) {
+        final i = entry.key;
+        final score = entry.value;
+        final pct = (score.score * 100).toStringAsFixed(0);
         return Text(
-          "${e.label} ${(e.score * 100).toStringAsFixed(0)}%",
-          style: const TextStyle(
-            color: Colors.cyanAccent,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+          '${score.label.padRight(11)} $pct%',
+          style: i == 0 ? AppFonts.emotionsFirst : AppFonts.emotionsRest,
         );
       }).toList(),
+    );
+  }
+
+  Widget _buildMetaBadges() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        _badge('FPS  ${fps.toStringAsFixed(1)}'),
+        const SizedBox(height: 4),
+        _badge(lightingMode),
+      ],
+    );
+  }
+
+  Widget _badge(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: ColoursData.darkBrown,
+        border: Border.all(color: ColoursData.olive),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(text, style: AppFonts.badge),
     );
   }
 }

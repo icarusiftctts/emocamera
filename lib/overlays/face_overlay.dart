@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:emocamera/ui/colors.dart';
 import 'package:flutter/material.dart';
 
 class FaceOverlayPainter extends CustomPainter {
@@ -47,7 +48,7 @@ class FaceOverlayPainter extends CustomPainter {
     }
 
     final paint = Paint()
-      ..color = Colors.cyanAccent
+      ..color = ColoursData.cream
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke;
 
