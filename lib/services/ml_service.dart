@@ -3,12 +3,19 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:camera/camera.dart';
+import 'package:emocamera/utils/lighting_preprocessing_utils.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:tflite_flutter/tflite_flutter.dart';
 
 import '../utils/image_utils.dart';
 
 class MLService {
+  Rect? _cachedFace;
+  int _frameCounter = 0;
+  static const int _faceDetectionInterval = 5;
+
+  static const double _lightingThreshold = 80.0;
+
   IsolateInterpreter? _isolateInterpreter;
   final FaceDetector _faceDetector = FaceDetector(
     options: FaceDetectorOptions(performanceMode: FaceDetectorMode.accurate),
@@ -29,22 +36,40 @@ class MLService {
 
     try {
       final inputImage = _prepareInputImage(image);
-      final faces = await _faceDetector.processImage(inputImage);
 
-      if (faces.isEmpty) return [];
+      _frameCounter++;
 
-      final face = faces.first;
+      if (_frameCounter % _faceDetectionInterval == 0 || _cachedFace == null) {
+        final faces = await _faceDetector.processImage(inputImage);
+
+        if (faces.isNotEmpty) {
+          _cachedFace = faces.first.boundingBox;
+        } else {
+          _cachedFace = null;
+        }
+      }
+
+      if (_cachedFace == null) {
+        return [];
+      }
+
       // We use Plane 0 (Y-Plane) for the crop as it contains the grayscale data
-      final Uint8List faceCrop = _cropFaceFromYPlane(
+      Uint8List faceCrop = _cropFaceFromYPlane(
         image.planes[0].bytes,
         width,
         height,
-        face.boundingBox,
+        _cachedFace!,
       );
+
+      final brightness = LightingEqualizer.computeBrightness(faceCrop);
+
+      if (brightness <= _lightingThreshold) {
+        faceCrop = LightingEqualizer.histogram(faceCrop);
+      }
 
       var input = ImageUtils.processFaceCrop(
         faceCrop,
-        face.boundingBox.width.toInt(),
+        _cachedFace!.width.toInt(),
         48,
       );
       var output = List.filled(1 * 8, 0.0).reshape([1, 8]);
