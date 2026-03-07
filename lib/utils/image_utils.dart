@@ -16,7 +16,6 @@ class ImageUtils {
         int srcIndex = srcY * faceWidth + srcX;
 
         if (srcIndex < faceBytes.length) {
-          // Normalize to 0.0-1.0 based on Android source code
           input[y * targetSize + x] = faceBytes[srcIndex] / 255.0;
         }
       }

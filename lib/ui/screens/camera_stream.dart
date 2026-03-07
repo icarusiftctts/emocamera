@@ -1,18 +1,20 @@
 import 'package:camera/camera.dart';
-import 'package:emocamera/ui/colors.dart';
-import 'package:emocamera/ui/fonts.dart';
+import 'package:emocamera/ui/theme/colors.dart';
+import 'package:emocamera/ui/theme/fonts.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/services/emotional_score.dart';
+import '../../core/services/ml_service.dart';
 import '../overlays/face_overlay.dart';
-import '../services/emotional_score.dart';
-import '../services/ml_service.dart';
 
-class CameraStreamTest extends StatefulWidget {
+class CameraStream extends StatefulWidget {
+  const CameraStream({super.key});
+
   @override
-  _CameraStreamTestState createState() => _CameraStreamTestState();
+  _CameraStreamState createState() => _CameraStreamState();
 }
 
-class _CameraStreamTestState extends State<CameraStreamTest>
+class _CameraStreamState extends State<CameraStream>
     with SingleTickerProviderStateMixin {
   CameraController? controller;
   final MLService _mlService = MLService();
@@ -117,7 +119,7 @@ class _CameraStreamTestState extends State<CameraStreamTest>
     }
 
     return Scaffold(
-      backgroundColor: ColoursData.darkBrown,
+      backgroundColor: AppColours.darkBrown,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -148,14 +150,11 @@ class _CameraStreamTestState extends State<CameraStreamTest>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: ColoursData.cream,
-        border: Border.all(color: ColoursData.warmGold, width: 3),
+        color: AppColours.cream,
+        border: Border.all(color: AppColours.warmGold, width: 3),
         borderRadius: BorderRadius.circular(6),
         boxShadow: [
-          BoxShadow(
-            color: ColoursData.warmGold.withOpacity(0.35),
-            blurRadius: 10,
-          ),
+          BoxShadow(color: AppColours.warmGoldChangedOpacity, blurRadius: 10),
         ],
       ),
       child: FadeTransition(
@@ -169,15 +168,13 @@ class _CameraStreamTestState extends State<CameraStreamTest>
     );
   }
 
-  // ── CAMERA CARD ───────────────────────────────────────────────────────────
-
   Widget _buildCameraCard() {
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: ColoursData.warmGold, width: 3),
+        border: Border.all(color: AppColours.warmGold, width: 3),
         borderRadius: BorderRadius.circular(8),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 16),
+          BoxShadow(color: AppColours.blackChangedOpacity, blurRadius: 16),
         ],
       ),
       child: ClipRRect(
@@ -206,7 +203,7 @@ class _CameraStreamTestState extends State<CameraStreamTest>
                       radius: 1.1,
                       colors: [
                         Colors.transparent,
-                        Colors.black.withOpacity(0.45),
+                        AppColours.blackChangedOpacity,
                       ],
                     ),
                   ),
@@ -219,15 +216,13 @@ class _CameraStreamTestState extends State<CameraStreamTest>
     );
   }
 
-  // ── EMOTION PANEL ─────────────────────────────────────────────────────────
-
   Widget _buildEmotionPanel() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: ColoursData.richBrown,
-        border: Border.all(color: ColoursData.warmGold, width: 2),
+        color: AppColours.richBrown,
+        border: Border.all(color: AppColours.warmGold, width: 2),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -273,8 +268,8 @@ class _CameraStreamTestState extends State<CameraStreamTest>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: ColoursData.darkBrown,
-        border: Border.all(color: ColoursData.olive),
+        color: AppColours.darkBrown,
+        border: Border.all(color: AppColours.olive),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(text, style: AppFonts.badge),

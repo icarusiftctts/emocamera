@@ -1,17 +1,65 @@
-# emocamera
+# Emocam - Face Condition Detection in Any Lighting
 
-A new Flutter project.
+A Flutter app that detects faces and classifies emotions in real time — even in bad lighting.
 
-## Getting Started
+---
 
-This project is a starting point for a Flutter application.
+## What it does
 
-A few resources to get you started if this is your first Flutter project:
+The app pulls frames from the device camera, finds faces using Google ML Kit, and runs them through a TensorFlow Lite emotion model. If the lighting is poor, it applies histogram equalization before inference so results stay reliable.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+The UI shows a live bounding box, the top 3 predicted emotions with confidence scores, current lighting status, and FPS.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+---
+
+## Key Features
+
+- **Emotion classification** — shows top 3 predictions (e.g. *neutral 88%, sad 6%, happy 4%*)
+- **Lighting adaptation** — detects dim conditions and enhances the image automatically
+- **Real-time performance** — runs at ~13–20 FPS on mobile via frame skipping, Y-plane preprocessing, and offloading inference to a separate isolate
+
+---
+
+## Stack
+
+| | |
+|---|---|
+| Framework | Flutter |
+| Face Detection | Google ML Kit |
+| Emotion Model | TensorFlow Lite |
+| Camera | Flutter Camera Plugin |
+
+## Emotion Classification Model
+
+The emotion recognition component uses a lightweight **Facial Expression Recognition (FER) model** deployed with **TensorFlow Lite** for efficient on-device inference.
+
+### Model Type
+The model is a **Convolutional Neural Network (CNN)** trained to classify facial expressions from grayscale facial images.
+
+### Input
+The model expects a preprocessed face image with the following characteristics:
+
+- **Input Size:** 48 × 48 pixels
+- **Color Space:** Grayscale
+- **Tensor Shape:** `[1, 48, 48, 1]`
+- **Normalization:** pixel values scaled to the range `[0, 1]`
+
+Faces detected by ML Kit are cropped from the camera frame using the Y-plane (luminance channel) and resized to match the required input dimensions.
+
+### Output
+The model outputs a probability distribution over **eight emotion classes**:
+
+| Index | Emotion |
+|------|--------|
+| 0 | Neutral |
+| 1 | Happy |
+| 2 | Surprised |
+| 3 | Sad |
+| 4 | Angry |
+| 5 | Disgust |
+| 6 | Fear |
+| 7 | Contempt |
+
+---
+
+Tested on Android. iOS should work but hasn't been verified.

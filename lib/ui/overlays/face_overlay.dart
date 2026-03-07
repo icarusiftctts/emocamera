@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
-import 'package:emocamera/ui/colors.dart';
+import 'package:emocamera/ui/theme/colors.dart';
 import 'package:flutter/material.dart';
 
 class FaceOverlayPainter extends CustomPainter {
   final Rect? face;
-  final Size imageSize; // Raw camera sensor size (e.g. 480x640)
-  final int rotationDegrees; // 90 for Android front camera
+  final Size imageSize;
+  final int rotationDegrees;
   final bool isFrontCamera;
 
   FaceOverlayPainter({
@@ -20,12 +20,10 @@ class FaceOverlayPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (face == null || size.isEmpty) return;
 
-    // Sensor is rotated 90/270°, so logical width/height are swapped
     final bool isRotated = rotationDegrees == 90 || rotationDegrees == 270;
     final double logicalW = isRotated ? imageSize.height : imageSize.width;
     final double logicalH = isRotated ? imageSize.width : imageSize.height;
 
-    // CameraPreview uses BoxFit.cover
     final double scale = math.max(
       size.width / logicalW,
       size.height / logicalH,
@@ -39,7 +37,6 @@ class FaceOverlayPainter extends CustomPainter {
     double right = face!.right * scale - dx;
     double bottom = face!.bottom * scale - dy;
 
-    // Front camera: mirror horizontally
     if (isFrontCamera) {
       final l = size.width - right;
       final r = size.width - left;
@@ -48,7 +45,7 @@ class FaceOverlayPainter extends CustomPainter {
     }
 
     final paint = Paint()
-      ..color = ColoursData.cream
+      ..color = AppColours.cream
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke;
 

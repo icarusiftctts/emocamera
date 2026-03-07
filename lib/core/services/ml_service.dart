@@ -1,20 +1,22 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui';
 
 import 'package:camera/camera.dart';
-import 'package:emocamera/utils/lighting_preprocessing_utils.dart';
+import 'package:emocamera/utils/lighting_equalizer.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:tflite_flutter/tflite_flutter.dart';
 
-import '../utils/image_utils.dart';
+import '../../utils/image_utils.dart';
 
 class MLService {
-  Rect? _cachedFace;
-  int _frameCounter = 0;
   static const int _faceDetectionInterval = 5;
   static const double _lightingThreshold = 80.0;
+
+  Rect? _cachedFace;
+
   String _lightingMode = "Normal";
+  int _frameCounter = 0;
 
   Rect? get cachedFace => _cachedFace;
   String get lightingMode => _lightingMode;
@@ -31,7 +33,7 @@ class MLService {
     _isolateInterpreter = await IsolateInterpreter.create(
       address: interpreter.address,
     );
-    print("✅ MLService: Background Isolate and FaceDetector ready");
+    debugPrint("MLService: Background Isolate and FaceDetector ready");
   }
 
   Future<List<double>> predict(CameraImage image, int width, int height) async {
@@ -56,7 +58,6 @@ class MLService {
         return [];
       }
 
-      // We use Plane 0 (Y-Plane) for the crop as it contains the grayscale data
       Uint8List faceCrop = _cropFaceFromYPlane(
         image.planes[0].bytes,
         width,
@@ -84,12 +85,11 @@ class MLService {
 
       return _applySoftmax(List<double>.from(output[0]));
     } catch (e) {
-      print("❌ Prediction Error: $e");
+      debugPrint("❌ Prediction Error: $e");
       return [];
     }
   }
 
-  /// The most robust way to prepare InputImage for Android
   InputImage _prepareInputImage(CameraImage image) {
     return InputImage.fromBytes(
       bytes: image.planes.first.bytes,
@@ -120,8 +120,9 @@ class MLService {
       for (int x = 0; x < width; x++) {
         int srcIndex = (top + y) * imgWidth + (left + x);
         if (left + x >= imgWidth || top + y >= imgHeight) continue;
-        if (srcIndex < yBytes.length)
+        if (srcIndex < yBytes.length) {
           faceCrop[y * width + x] = yBytes[srcIndex];
+        }
       }
     }
     return faceCrop;
