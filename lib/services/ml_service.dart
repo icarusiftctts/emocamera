@@ -13,8 +13,9 @@ class MLService {
   Rect? _cachedFace;
   int _frameCounter = 0;
   static const int _faceDetectionInterval = 5;
-
   static const double _lightingThreshold = 80.0;
+
+  Rect? get cachedFace => _cachedFace;
 
   IsolateInterpreter? _isolateInterpreter;
   final FaceDetector _faceDetector = FaceDetector(
@@ -89,7 +90,7 @@ class MLService {
       bytes: image.planes.first.bytes,
       metadata: InputImageMetadata(
         size: Size(image.width.toDouble(), image.height.toDouble()),
-        rotation: InputImageRotation.rotation0deg,
+        rotation: InputImageRotation.rotation90deg,
         format: InputImageFormat.nv21,
         bytesPerRow: image.planes.first.bytesPerRow,
       ),

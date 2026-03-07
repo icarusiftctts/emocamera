@@ -1,4 +1,5 @@
 import 'package:camera/camera.dart';
+import 'package:emocamera/ui/face_overlay.dart';
 import 'package:flutter/material.dart';
 
 import '../services/ml_service.dart';
@@ -15,6 +16,8 @@ class _CameraStreamTestState extends State<CameraStreamTest> {
   List<double> _currentPredictions = [];
   double fps = 0;
   DateTime? lastFrameTime;
+  Rect? detectedFace;
+  Size cameraImageSize = Size(0, 0);
 
   final List<String> emotionLabels = [
     'neutral',
@@ -56,7 +59,12 @@ class _CameraStreamTestState extends State<CameraStreamTest> {
       if (mounted) {
         setState(() {
           _currentPredictions = result;
+          detectedFace = _mlService.cachedFace;
           _isProcessing = false;
+          cameraImageSize = Size(
+            image.width.toDouble(),
+            image.height.toDouble(),
+          );
         });
       }
     });
@@ -83,12 +91,25 @@ class _CameraStreamTestState extends State<CameraStreamTest> {
 
   @override
   Widget build(BuildContext context) {
-    if (controller == null || !controller!.value.isInitialized)
+    if (controller == null || !controller!.value.isInitialized) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     return Scaffold(
       body: Stack(
         children: [
           CameraPreview(controller!),
+          Positioned.fill(
+            // ← fills the Stack exactly
+            child: CustomPaint(
+              painter: FaceOverlayPainter(
+                face: detectedFace,
+                imageSize: cameraImageSize,
+                rotationDegrees: 90,
+                isFrontCamera: true,
+              ),
+            ),
+          ),
           Positioned(
             top: 50,
             left: 20,
