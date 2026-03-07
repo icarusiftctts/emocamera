@@ -1,4 +1,4 @@
-# Emocam - Face Condition Detection in Any Lighting
+# EmoCam - Face Condition Detection in Any Lighting
 
 A Flutter app that detects faces and classifies emotions in real time — even in bad lighting.
 
